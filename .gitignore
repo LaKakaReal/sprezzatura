@@ -4,6 +4,4 @@ node_modules/
 .jev-runs/
 
 # report worker local secrets for wrangler dev
-report-worker/.dev.vars
-report-worker/.wrangler/
 .jev-runs/

@@ -2772,11 +2772,11 @@ function handoffCardTree($: EngineInterface, e: RenderInput<'AssistantMessage'> 
  * Releases between publishes (releases.json) reach the dev channel, never this card. */
 // The API, not raw.githubusercontent.com: the raw file sits behind a cache that lagged two releases behind.
 const RELEASES_URL = 'https://api.github.com/repos/HeyCubit/effortless/contents/public.json?ref=main'
-const WHATS_NEW_URL = 'https://heycubit.github.io/effortless/whats-new/'
-/** The site, the link Share copies for a friend. */
-const SITE_URL = 'https://heycubit.github.io/effortless/'
-/** Where a bug is reported: a page on the site that opens a prefilled GitHub issue. */
-const REPORT_BUG_URL = 'https://heycubit.github.io/effortless/report/'
+const WHATS_NEW_URL = `${REPO_URL}/blob/main/releases.json`
+/** The repository, the link Share copies for a friend. */
+const SITE_URL = REPO_URL
+/** Where a bug is reported: a new GitHub issue, its body prefilled with the version. */
+const REPORT_BUG_URL = `${REPO_URL}/issues/new`
 /** This install's version, read from its plugin.json at session start: the report page fills it in. */
 let ownVersion = ''
 /** How often a session looks for a new version, and how long ✕ on the offer keeps it away. */
@@ -4817,7 +4817,7 @@ Saved to ${out}.md and .json` }
       const headRow = (kids: unknown[]) => term
         ? <Box key="settings-head" flexDirection="row" flexWrap="wrap" justifyContent="space-between" columnGap={2}>{kids}</Box>
         : kids
-      const bugUrl = ownVersion ? `${REPORT_BUG_URL}?effortless=${encodeURIComponent(ownVersion)}` : REPORT_BUG_URL
+      const bugUrl = ownVersion ? `${REPORT_BUG_URL}?body=${encodeURIComponent(`Version: ${ownVersion}`)}` : REPORT_BUG_URL
       return (
         // The dashboard's look: the neutral band and its quiet edge, purple only on the star, no art behind the rows (it
         // made them busy). The entrance

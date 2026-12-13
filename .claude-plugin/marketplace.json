@@ -16,17 +16,6 @@
         "ref": "stable"
       },
       "category": "productivity"
-    },
-    {
-      "name": "textless",
-      "description": "While Claude works, the chat shows one tall pixel-art card instead of every step.",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/HeyCubit/effortless.git",
-        "path": "textless/plugin",
-        "ref": "stable"
-      },
-      "category": "productivity"
     }
   ]
 }
