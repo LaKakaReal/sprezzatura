@@ -3043,10 +3043,21 @@ describe('dashboard', () => {
     await band.unmount()
   })
 
+  test('context % is measured against the autocompact window the engine reports, not the full model window', DASH, async ($, on) => {
+    engine(on)
+    const mocked = mock.clock(on)
+    on('session.usage', () => ({ value: { context: { tokens: 180_000, window: 1_000_000, percent: 18, breakdown: { isAutoCompactEnabled: true, rawMaxTokens: 400_000, autocompactSource: 'auto' } } } }) as never)
+    await start($, on)
+    await closeSetup($, DESK_BAND)
+    await mocked.advance(16_000)
+    const band = await $.ui.mount(DESK_BAND)
+    expect(await drawn(band)).toContain('"children":["45%"]')
+    await band.unmount()
+  })
   test("desktop: the band above the prompt at rest, with Auto, Handoff and settings; the footer is the app's own", DASH, async ($, on) => {
     engine(on)
     const mocked = mock.clock(on)
-    on('session.usage', () => ({ value: { context: { tokens: 180_000, window: 1_000_000, percent: 18 } } }) as never)
+    on('session.usage', () => ({ value: { context: { tokens: 180_000, window: 1_000_000, percent: 18, breakdown: { isAutoCompactEnabled: false } } } }) as never)
     await start($, on)
     await closeSetup($, DESK_BAND)
     await mocked.advance(16_000)
@@ -3101,7 +3112,7 @@ describe('dashboard', () => {
     engine(on)
     recordSteps(on)
     const mocked = mock.clock(on)
-    on('session.usage', () => ({ value: { context: { tokens: 400_000, window: 1_000_000, percent: 40 } } }) as never)
+    on('session.usage', () => ({ value: { context: { tokens: 400_000, window: 1_000_000, percent: 40, breakdown: { isAutoCompactEnabled: false } } } }) as never)
     let handoff: string | null = null
     const systems: string[] = []
     on('model.complete', (_$, e) => {
@@ -3576,7 +3587,7 @@ describe('updates', () => {
     w.ran.length = 0
     await ui.press({ key: 'update-go' })
     await settle()
-    expect(w.ran).toEqual(['claude plugin marketplace update Sprezzatura', 'claude plugin update sprezzatura@sprezzatura'])
+    expect(w.ran).toEqual(['claude plugin marketplace update sprezzatura', 'claude plugin update sprezzatura@sprezzatura'])
     expect(w.commands).toContain('/reload-plugins')
     // Forced: a plain reload holds the new version back to keep the cache, and the old code would go on running.
     expect(w.commandArgs).toContain('/reload-plugins --force')
@@ -3711,7 +3722,7 @@ describe('updates', () => {
     await ui.press({ key: 'update-go' })
     await settle()
     const steps = w.ran.map((r, i) => [r, w.envs[i]] as const).filter(([r]) => r.startsWith('claude plugin'))
-    expect(steps.slice(-2).map(([r]) => r)).toEqual(['claude plugin marketplace update Sprezzatura', 'claude plugin update sprezzatura@sprezzatura'])
+    expect(steps.slice(-2).map(([r]) => r)).toEqual(['claude plugin marketplace update sprezzatura', 'claude plugin update sprezzatura@sprezzatura'])
     for (const [, env] of steps) expect(env).toMatchObject({ GIT_CONFIG_KEY_0: 'url.https://github.com/LaKakaReal/.insteadOf', GIT_CONFIG_VALUE_0: 'git@github.com:LaKakaReal/' })
     await ui.unmount()
   })
