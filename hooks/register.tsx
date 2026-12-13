@@ -1414,9 +1414,162 @@ async function previewPercent($: EngineInterface): Promise<number | undefined> {
   }
 }
 
+// --- Local patch (2026-12-12): context % against the autocompact window, not the model's full window. ---
+// Based on a suggestion in an upstream issue, adapted to how Claude Code actually works.
+// First choice: ask the engine. $.session.usage({ breakdown: 'summary' }) (a local estimate, no API request) returns
+// the window /context measures against, rawMaxTokens: the model's limit or the smaller autocompact window, with
+// autocompactSource saying how it was settled and isAutoCompactEnabled. Only if that is unavailable, read the files:
+//   1. env CLAUDE_CODE_AUTO_COMPACT_WINDOW (also read from settings.json "env"), which takes precedence in Claude Code;
+//   2. ~/.claude/settings.json modelSettings[<model>].autoCompactWindow (where /autocompact saves), then top-level
+//      autoCompactWindow; a number of tokens, or "auto";
+//   3. for "auto" (or nothing set): the window Claude Code tunes per model, from ~/.claude.json (autoCompactWindowsCache,
+//      else the cached feature flag tengu_glimmering_blanket.windows[<model>]). Both are internal and may change;
+//   4. last resort: 400k for 1M-context models (FALLBACK, a guess matching "/autocompact auto": near 400k for 1M).
+// Off when autocompact is switched off (autoCompactEnabled false in ~/.claude.json): then the full window is the limit.
+// Original file: ~/.claude/plugins/effortless-backups/1.72.0-2026-12-12/hooks/register.tsx
+export const AUTO_COMPACT_FALLBACK = 400_000
+const COMPACT_REREAD_MS = 60_000
+export type CompactSource = 'env' | 'setting' | 'auto' | 'fallback' | `engine: ${string}`
+let compactWindowMemo: { at: number; model: string; window: number; result: { window: number; source: CompactSource } | undefined } | null = null
+/** The source of the window lastContext was measured against, for the tooltip and /effortless debug. */
+let lastCompactSource: CompactSource | 'model' = 'model'
+
+/** A model id as Claude Code keys its per-model settings: no [1m], date, Bedrock or Vertex spelling. */
+export function canonicalModel(id: string): string {
+  return id
+    .toLowerCase()
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/^[a-z]{2,4}\.anthropic\./, '')
+    .replace(/^anthropic\./, '')
+    .replace(/-v\d+(:\d+)?$/, '')
+    .replace(/[@-]\d{8}$/, '')
+    .trim()
+}
+
+/** A token count from a setting: 400000, "400000", "400k", "1m". Undefined when not a usable number. */
+export function parseWindow(v: unknown): number | undefined {
+  if (typeof v === 'number') return Number.isFinite(v) && v >= 100_000 ? Math.round(v) : undefined
+  if (typeof v !== 'string') return undefined
+  const m = /^\s*(\d+(?:\.\d+)?)\s*([km]?)\s*$/i.exec(v)
+  if (!m) return undefined
+  const n = Number(m[1]) * (m[2].toLowerCase() === 'k' ? 1_000 : m[2].toLowerCase() === 'm' ? 1_000_000 : 1)
+  return Number.isFinite(n) && n >= 100_000 ? Math.round(n) : undefined
+}
+
+/** The entry for `model` in a record keyed by model name: exact, else the longest key the model starts with. */
+export function forModel<T>(record: unknown, model: string): T | undefined {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return undefined
+  const entries = Object.entries(record as Record<string, T>).map(([k, v]) => [canonicalModel(k), v] as const)
+  const exact = entries.find(([k]) => k === model)
+  if (exact) return exact[1]
+  const prefix = entries.filter(([k]) => model.startsWith(`${k}-`)).sort((a, b) => b[0].length - a[0].length)[0]
+  return prefix?.[1]
+}
+
+/** A window from a served cache entry, whichever shape it has: a number, or an object with a window field. */
+function cacheWindow(v: unknown): number | undefined {
+  if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>
+    return parseWindow(o.window ?? o.auto_compact_window ?? o.autoCompactWindow ?? o.tokens)
+  }
+  return parseWindow(v)
+}
+
+/** Where autocompact runs for `modelId`, from env, settings and Claude Code's cached auto windows. Pure, for tests. */
+export function resolveCompactWindow(
+  modelId: string,
+  contextWindow: number,
+  sources: { env?: unknown; settings?: unknown; claudeJson?: unknown },
+): { window: number; source: CompactSource } | undefined {
+  const model = canonicalModel(modelId)
+  const settings = (sources.settings && typeof sources.settings === 'object' ? sources.settings : {}) as {
+    env?: Record<string, unknown>
+    autoCompactWindow?: unknown
+    modelSettings?: Record<string, { autoCompactWindow?: unknown }>
+  }
+  const global = (sources.claudeJson && typeof sources.claudeJson === 'object' ? sources.claudeJson : {}) as {
+    autoCompactEnabled?: unknown
+    autoCompactWindowsCache?: unknown
+    cachedGrowthBookFeatures?: { tengu_glimmering_blanket?: { windows?: unknown } }
+    cachedFeatureFlags?: { tengu_glimmering_blanket?: { windows?: unknown } }
+  }
+  if (global.autoCompactEnabled === false) return undefined
+  const pick = (window: number | undefined, source: CompactSource) =>
+    window ? { window: contextWindow ? Math.min(window, contextWindow) : window, source } : undefined
+  const fromEnv = parseWindow(sources.env) ?? parseWindow(settings.env?.CLAUDE_CODE_AUTO_COMPACT_WINDOW)
+  if (fromEnv) return pick(fromEnv, 'env')
+  const perModel = forModel<{ autoCompactWindow?: unknown }>(settings.modelSettings, model)?.autoCompactWindow
+  const set = perModel !== undefined ? perModel : settings.autoCompactWindow
+  const fromSetting = parseWindow(set)
+  if (fromSetting) return pick(fromSetting, 'setting')
+  // "auto", or nothing set: the window Claude Code tunes for the model.
+  const auto =
+    cacheWindow(forModel(global.autoCompactWindowsCache, model)) ??
+    cacheWindow(forModel(global.cachedGrowthBookFeatures?.tengu_glimmering_blanket?.windows, model)) ??
+    cacheWindow(forModel(global.cachedFeatureFlags?.tengu_glimmering_blanket?.windows, model))
+  if (auto) return pick(auto, 'auto')
+  // Nothing found: near 400k for 1M-context models, as /autocompact auto describes. A guess, flagged as such.
+  if (contextWindow > AUTO_COMPACT_FALLBACK) return pick(AUTO_COMPACT_FALLBACK, 'fallback')
+  return undefined
+}
+
+async function readJson($: EngineInterface, path: string): Promise<unknown> {
+  const text = await $.fs.read(path).catch(() => '')
+  if (!text) return undefined
+  try {
+    return JSON.parse(String(text))
+  } catch {
+    return undefined
+  }
+}
+
+/** The autocompact window for this session's model, re-read at most once a minute (~/.claude.json is large). */
+async function autoCompactWindow($: EngineInterface, contextWindow: number): Promise<{ window: number; source: CompactSource } | undefined> {
+  const model = await $.session.model().catch(() => '')
+  const now = Date.now()
+  if (compactWindowMemo && compactWindowMemo.model === model && compactWindowMemo.window === contextWindow && now - compactWindowMemo.at < COMPACT_REREAD_MS)
+    return compactWindowMemo.result
+  // The engine's own answer, when this build gives one.
+  const breakdown = await $.session
+    .usage({ breakdown: 'summary' })
+    .then(u => u.context.breakdown)
+    .catch(() => undefined)
+  if (breakdown && typeof breakdown.isAutoCompactEnabled === 'boolean') {
+    const raw = Number(breakdown.rawMaxTokens)
+    const result =
+      breakdown.isAutoCompactEnabled && Number.isFinite(raw) && raw > 0
+        ? { window: Math.round(raw), source: `engine: ${breakdown.autocompactSource ?? 'unknown'}` as CompactSource }
+        : undefined
+    compactWindowMemo = { at: now, model, window: contextWindow, result }
+    return result
+  }
+  const home = (await envUserProfile($)) ?? (await envHome($))
+  const [env, settings, claudeJson] = await Promise.all([
+    $.env.get('CLAUDE_CODE_AUTO_COMPACT_WINDOW').catch(() => undefined),
+    home ? readJson($, `${home}/.claude/settings.json`) : undefined,
+    home ? readJson($, `${home}/.claude.json`) : undefined,
+  ])
+  const result = resolveCompactWindow(String(model ?? ''), contextWindow, { env, settings, claudeJson })
+  compactWindowMemo = { at: now, model, window: contextWindow, result }
+  return result
+}
+// --- End of local patch helpers. ---
+
 async function checkSwamp($: EngineInterface) {
   const { context, rateLimits } = await $.session.usage()
   const preview = await previewPercent($)
+  // Local patch: measure against the autocompact window when it is smaller than the model's window.
+  lastCompactSource = 'model'
+  const compactAt = preview === undefined ? await autoCompactWindow($, context.window ?? 0).catch(() => undefined) : undefined
+  if (compactAt && (!context.window || compactAt.window < context.window)) {
+    const used = context.tokens ?? (context.window && context.percent ? Math.round((context.window * context.percent) / 100) : 0)
+    if (used) {
+      context.tokens = used
+      context.window = compactAt.window
+      context.percent = Math.min(100, Math.round((used / compactAt.window) * 100))
+      lastCompactSource = compactAt.source
+    }
+  }
   const tokens = preview === undefined ? (context.tokens ?? 0) : Math.round(((context.window || 200_000) * preview) / 100)
   // The app may leave the percent out (or give 0) while it has the tokens and the window: work it out then.
   const percent = preview ?? (context.percent || (context.window ? (tokens / context.window) * 100 : 0))
@@ -2238,7 +2391,10 @@ function hoverTips(v: Snap): { effort: string; cache: string } {
         ]
           .filter(Boolean)
           .join(' · ')
-  const ctx = lastContext && lastContext.window ? ` · Context ${lastContext.percent}% · ${kTokens(lastContext.tokens)}/${kTokens(lastContext.window)}` : ''
+  const ctx =
+    lastContext && lastContext.window
+      ? ` · Context ${lastContext.percent}% · ${kTokens(lastContext.tokens)}/${kTokens(lastContext.window)}${lastCompactSource === 'model' ? '' : lastCompactSource === 'fallback' ? ' (autocompact, guessed 400k)' : ' (autocompact window)'}`
+      : ''
   const cacheTip =
     v.cacheNow === 0
       ? `Prompt cache cold: the next message reads the whole chat again at full price. Compact first to save.${ctx}`
@@ -4000,6 +4156,7 @@ export const register: Register = (on, options) => {
             ? `last request: app asked ${lastRequest.appModel} at ${lastRequest.appEffort ?? 'none'}, sent ${lastRequest.model} at ${lastRequest.effort ?? 'none'}${lastRequest.model === lastRequest.appModel && lastRequest.effort === lastRequest.appEffort ? ' (unchanged)' : ' (changed by effortless)'}, ${ago(lastRequest.at)}`
             : 'last request: none yet',
           `compact with: ${config.compactWith}${lastHaikuCompact ? `, last by Haiku ${ago(lastHaikuCompact)}` : ''}`,
+          `context window: ${lastContext ? `${lastContext.percent}% of ${lastContext.window} tokens` : 'not read yet'}, measured against ${lastCompactSource === 'model' ? "the model's full window" : `the autocompact window (${lastCompactSource})`}`,
         ].join(' | ') +
           // On its own line, easy to find: the model and effort the last request actually ran on.
           `
