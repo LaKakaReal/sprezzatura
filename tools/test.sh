@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs effortless's own tests. `claude plugin test .` runs every *.test.ts under the folder and has no exclude, so a
-# plugin kept in a subfolder (textless/) would have its tests run against effortless. This runs them on a copy of the
+# Runs Sprezzatura's own tests. `claude plugin test .` runs every *.test.ts under the folder and has no exclude, so a
+# plugin kept in a subfolder (textless/) would have its tests run against sprezzatura. This runs them on a copy of the
 # working tree without those folders: tracked files plus new ones not ignored, as they are on disk now.
 set -euo pipefail
 cd "$(dirname "$0")/.."

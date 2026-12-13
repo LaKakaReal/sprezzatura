@@ -70,7 +70,7 @@ async function grade(tag) {
   rows.sort((a, b) => a.tag.localeCompare(b.tag, 'en', { numeric: true }))
   fs.writeFileSync(path.join(B, 'hard-scored.json'), JSON.stringify(rows, null, 1))
 
-  const label = { m: 'medium, no effortless', h: 'high, no effortless', x: 'xhigh, no effortless', on: 'effortless on (app on medium)' }
+  const label = { m: 'medium, no Sprezzatura', h: 'high, no Sprezzatura', x: 'xhigh, no Sprezzatura', on: 'Sprezzatura on (app on medium)' }
   const order = ['m', 'h', 'x', 'on']
   const sum = (a, k) => a.reduce((s, r) => s + (r[k] || 0), 0)
   const money = v => '$' + v.toFixed(v < 1 ? 3 : 2)
@@ -103,7 +103,7 @@ async function grade(tag) {
     if (on.length) {
       const picks = {}
       for (const r of on) for (const e of r.picked.split('/')) picks[e] = (picks[e] || 0) + 1
-      console.log('\neffort effortless picked (runs): ' + JSON.stringify(picks))
+      console.log('\neffort Sprezzatura picked (runs): ' + JSON.stringify(picks))
     }
   }
   console.log('\nNot solved:')

@@ -110,7 +110,7 @@ export type AgentRec = {
   waitingSince?: number
   model?: string
   effort?: string
-  /** Why effortless picked that, a few words. */
+  /** Why Sprezzatura picked that, a few words. */
   why?: string
   /** Weighted tokens so far. */
   cost?: number
@@ -132,7 +132,7 @@ export type FileTouch = {
 
 declare module 'claude-code' {
   interface PluginState {
-    effortless: {
+    sprezzatura: {
       /** Auto on effort: every prompt is judged and its effort applied. */
       isAuto: boolean
       /** The last change Auto made to the effort, shown for a moment as "Low → High". */
@@ -156,7 +156,7 @@ declare module 'claude-code' {
       judgeTest: { ok: boolean | null; text: string } | null
       /** The reason the judge-down band was closed for. */
       judgeDownHidden: string | null
-      /** The effortless settings panel is open above the prompt. */
+      /** The Sprezzatura settings panel is open above the prompt. */
       settingsOpen: boolean
       settingsCard: 'effort' | 'judge' | 'handoff' | 'show' | null
       /** Changes made in the settings panel and not saved yet. */
@@ -188,6 +188,8 @@ declare module 'claude-code' {
       /** The handoff card under the newest reply, from the start of a handoff until the reply after it lands. */
       handoffCard: { kind: 'writing' | 'done' | 'copied'; full: boolean; at: number; seen: boolean } | null
       /** A new version above the prompt: offered, updating, updated or failed, or null. */
+      /** The manual update check in settings: idle, checking, newest, or `found <version>`. */
+      updateCheck: string
       updateCard: { stage: 'offer' | 'updating' | 'done' | 'failed'; version: string; note: string; at: number; detail?: string } | null
       /** The setup guide's step, or null when it is closed. */
       setupStep: 'pick' | 'jev' | 'lean' | 'handoff' | 'done' | null

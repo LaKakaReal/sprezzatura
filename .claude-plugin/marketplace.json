@@ -1,18 +1,18 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "effortless",
-  "description": "Mods for Claude Code: automatic reasoning effort and a cache countdown (effortless), and one pixel-art card while Claude works (textless).",
+  "name": "sprezzatura",
+  "description": "Sprezzatura for Claude Code: automatic reasoning effort, a prompt-cache countdown, and context use measured against the autocompact window. A fork of effortless by HeyCubit.",
   "owner": {
-    "name": "HeyCubit",
-    "url": "https://github.com/HeyCubit"
+    "name": "LaKakaReal",
+    "url": "https://github.com/LaKakaReal"
   },
   "plugins": [
     {
-      "name": "effortless",
+      "name": "sprezzatura",
       "description": "Sets the reasoning effort for every prompt automatically and shows a prompt-cache countdown with one-click Compact.",
       "source": {
         "source": "url",
-        "url": "https://github.com/HeyCubit/effortless.git",
+        "url": "https://github.com/LaKakaReal/sprezzatura.git",
         "ref": "stable"
       },
       "category": "productivity"

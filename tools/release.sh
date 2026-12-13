@@ -119,7 +119,7 @@ git pull -q --rebase --autostash
 git push -q
 if [ "$install" = 1 ]; then
   # This machine runs the dev channel (channels/dev): main, every release. Users get stable, moved by tools/publish.sh.
-  claude plugin marketplace update effortless-dev >/dev/null
-  claude plugin update effortless@effortless-dev | tail -1
+  claude plugin marketplace update sprezzatura-dev >/dev/null
+  claude plugin update sprezzatura@sprezzatura-dev | tail -1
 fi
 echo "released $new"

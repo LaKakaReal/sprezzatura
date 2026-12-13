@@ -1,16 +1,16 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "effortless-dev",
-  "description": "effortless as it is on main: every release, before it is published. For development only.",
+  "name": "sprezzatura-dev",
+  "description": "Sprezzatura as it is on main: every release, before it is published. For development only.",
   "owner": {
-    "name": "HeyCubit",
-    "url": "https://github.com/HeyCubit"
+    "name": "LaKakaReal",
+    "url": "https://github.com/LaKakaReal"
   },
   "plugins": [
     {
-      "name": "effortless",
-      "description": "effortless from main (dev channel).",
-      "source": { "source": "github", "repo": "HeyCubit/effortless", "ref": "main" },
+      "name": "sprezzatura",
+      "description": "Sprezzatura from main (dev channel).",
+      "source": { "source": "github", "repo": "LaKakaReal/sprezzatura", "ref": "main" },
       "category": "productivity"
     }
   ]

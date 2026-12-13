@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Render rig for the effortless dashboard band, as the Claude desktop app (Code tab) draws it above the prompt.
+// Render rig for the Sprezzatura dashboard band, as the Claude desktop app (Code tab) draws it above the prompt.
 //
 //   node tools/render-band/render.mjs --percent 45 --width 768 --glow
 //
@@ -128,7 +128,7 @@ const page = `<!doctype html>
 <html lang="en" data-theme="claude" data-mode="${mode}" data-density="comfortable" data-color-version="v2" class="cds-root antialiased">
 <head>
 <meta charset="utf-8">
-<title>effortless band render</title>
+<title>Sprezzatura band render</title>
 ${stylesheets.map((h) => `<link rel="stylesheet" href="${h}">`).join('\n')}
 ${inlineStyles.map((s) => `<style>${s}</style>`).join('\n')}
 <style>
@@ -319,7 +319,7 @@ function appZoom() {
 }
 
 function dumpTree() {
-  const work = mkdtempSync(join(tmpdir(), 'effortless-render-'))
+  const work = mkdtempSync(join(tmpdir(), 'sprezzatura-render-'))
   try {
     for (const part of ['.claude-plugin', 'hooks', 'commands', 'sounds', 'types', 'tsconfig.json'])
       if (existsSync(join(REPO, part))) cpSync(join(REPO, part), join(work, part), { recursive: true })
@@ -390,7 +390,7 @@ function findChrome() {
 
 /** Headless Chrome over the DevTools protocol: the app's zoom as the device scale factor, wait for the page, shoot. */
 async function screenshot(pageUrl, png) {
-  const profile = mkdtempSync(join(tmpdir(), 'effortless-render-chrome-'))
+  const profile = mkdtempSync(join(tmpdir(), 'sprezzatura-render-chrome-'))
   const chrome = spawn(findChrome(), ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', 'about:blank'], { stdio: 'ignore' })
   try {
     const portFile = join(profile, 'DevToolsActivePort')
