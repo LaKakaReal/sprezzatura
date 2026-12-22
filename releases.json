@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.73.0",
+    "date": "2026-12-22",
+    "note": "Auto works on Opus 5.6 and Sonnet 5.6",
+    "detail": [
+      "Auto no longer pauses on Opus 5.6 and Sonnet 5.6: the effort is picked for every prompt there, and the prompt cache is kept.",
+      "With \"Cheaper when it can\" on, simple prompts sent to Sonnet now go to Sonnet 5.6."
+    ],
+    "public": true
+  },
+  {
     "version": "1.72.0",
     "date": "2026-10-23",
     "note": "The cold-chat band fits the app's new frame, and waits for 400k tokens",
