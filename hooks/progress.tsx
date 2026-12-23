@@ -520,7 +520,7 @@ export function drawProgress(p: Progress, d: ProgressDraw) {
       </Text>
     </Box>
   )
-  const closeButton = <Button key="progress-close" plain role="dismiss" label="✕" onPress={d.onClose} />
+  const closeButton = <Button key="progress-close" plain label="✕" onPress={d.onClose} />
   // Short of room, or nothing to count yet: one row, the bar as ten blocks.
   if (d.maxRows < 4 || p.phase === 'planning') {
     const blocks = Math.round(progressShare(p.steps) * 10)

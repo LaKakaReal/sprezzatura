@@ -2755,7 +2755,7 @@ function handoffCardTree($: EngineInterface, e: RenderInput<'AssistantMessage'> 
           {/* A box just the ✕'s size: in the wide one its hover lit up anywhere on the card's right half. */}
           <Box key="card-close-box" position="relative" flexShrink={0}>
             <Box position="absolute" top={0} left={0} />
-            <Button key="card-close" plain role="dismiss" label="✕" hover={{ backgroundColor: CARD_CLOSE_HOVER }} onPress={onDismiss} />
+            <Button key="card-close" plain label="✕" hover={{ backgroundColor: CARD_CLOSE_HOVER }} onPress={onDismiss} />
           </Box>
         </Box>
       ) : null}
@@ -4644,6 +4644,9 @@ Saved to ${out}.md and .json` }
   // On desktop nothing is drawn here, except the question when the judge suggests another model.
   // Draws the bands and the settings panel. Counted and guarded so /sprezzatura debug can say whether the app asks
   // for it at all and whether drawing failed: an error here otherwise only leaves the slot empty.
+  // No Button here has role="dismiss": the desktop app sets a row that holds one aside, whole, while a card of its own
+  // shows (its answer buttons under a reply that ends in a question), so the menu vanished until the next message
+  // (2026-12-23). A plain ✕ with its own onPress closes a band just the same.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     // Setup changes a reload cut off are saved from here: the reloaded plugin draws before anything else runs.
     void drainSetupSave($).catch(() => undefined)
@@ -4686,7 +4689,6 @@ Saved to ${out}.md and .json` }
       // cannot open a file dialog, and a skill is run by its name anyway.
       const skillNames = await read($, installedSkills)
       const hasKey = Boolean(await jevKey($).catch(() => undefined)) || Boolean(await typesafeKeyAnywhere($).catch(() => undefined))
-      // A plain button with its own handler: a dismiss-role button may be taken by the app before onPress runs.
       const checking = await read($, updateCheck)
       const close = async () => {
         await update($, settingsDraft, () => ({}))
@@ -5154,7 +5156,7 @@ Saved to ${out}.md and .json` }
           ]}
           onSelect={v => setBar({ after: v as HandoffAfter })()} />,
         <Button key="handoff-go" variant="primary" autoFocus label="Go" onPress={() => goHandoff($, choice)} />,
-        <Button key="handoff-close" plain role="dismiss" label="✕" onPress={() => closeHandoffBar($)} />,
+        <Button key="handoff-close" plain label="✕" onPress={() => closeHandoffBar($)} />,
       ]
       // The terminal says all of it; the desktop bar only what the picked kind does: the dropdown beside it already
       // says what happens after.
@@ -5204,7 +5206,7 @@ Saved to ${out}.md and .json` }
       const nav = (forward: unknown) => [
         ...(back ? [<Button key="setup-back" plain dimColor label="Back" onPress={go(back)} />] : []),
         forward,
-        <Button key="setup-close" plain role="dismiss" label="✕" onPress={() => closeSetup($)} />,
+        <Button key="setup-close" plain label="✕" onPress={() => closeSetup($)} />,
       ]
       const nextButton = <Button key="setup-next" variant="primary" label="Next" onPress={go(setupNext(step))} />
       // The title over one line of words on the left, the controls on the right. The controls are their own absolute
@@ -5330,7 +5332,7 @@ Saved to ${out}.md and .json` }
           detail: `${downReason}. Haiku stands in.`,
           buttons: [
             <Button key="down-settings" variant="primary" hotkey="s" label="Settings" onPress={() => openPluginSettings($)} />,
-            <Button key="down-close" plain role="dismiss" label="✕" onPress={() => update($, judgeDownHidden, () => downReason)} />,
+            <Button key="down-close" plain label="✕" onPress={() => update($, judgeDownHidden, () => downReason)} />,
           ],
         })
       return (
@@ -5349,7 +5351,7 @@ Saved to ${out}.md and .json` }
           <Box flexGrow={1} minWidth={30} />
           <Box key="down-actions" position="absolute" top={0} right={1} bottom={0} flexDirection="row" gap={1} alignItems="center">
             <Button key="down-settings" variant="primary" label="Open settings" onPress={() => openPluginSettings($)} />
-            <Button key="down-close" plain role="dismiss" label="✕" onPress={() => update($, judgeDownHidden, () => downReason)} />
+            <Button key="down-close" plain label="✕" onPress={() => update($, judgeDownHidden, () => downReason)} />
           </Box>
         </Box>
       )
@@ -5367,7 +5369,7 @@ Saved to ${out}.md and .json` }
           buttons: [
             <Button key="hot-save" variant="primary" hotkey="s" label={saving ? 'Save mode on' : 'Save mode'}
               onPress={async () => { $.ui.toast(`Sprezzatura: ${await toggleSave($)}`) }} />,
-            <Button key="hot-close" plain role="dismiss" label="✕" onPress={() => closeHot($, heat)} />,
+            <Button key="hot-close" plain label="✕" onPress={() => closeHot($, heat)} />,
           ],
         })
       return (
@@ -5393,7 +5395,7 @@ Saved to ${out}.md and .json` }
                 $.ui.toast(`Sprezzatura: ${await toggleSave($)}`)
               }}
             />
-            <Button key="hot-close" plain role="dismiss" label="✕" onPress={() => closeHot($, heat)} />
+            <Button key="hot-close" plain label="✕" onPress={() => closeHot($, heat)} />
           </Box>
         </Box>
       )
@@ -5483,7 +5485,7 @@ Saved to ${out}.md and .json` }
           buttons: [
             <Button key="swamp-compact" variant="primary" label="Compact" onPress={() => openCompact($, e)} />,
             <Button key="swamp-handoff" label={handing ? 'Handing off…' : 'Handoff'} onPress={() => openHandoffBar($)} />,
-            <Button key="swamp-close" plain role="dismiss" label="✕" onPress={() => update($, swampHiddenAt, () => swampTokens)} />,
+            <Button key="swamp-close" plain label="✕" onPress={() => update($, swampHiddenAt, () => swampTokens)} />,
           ],
         })
       return (
@@ -5522,7 +5524,7 @@ Saved to ${out}.md and .json` }
           <Box key="swamp-actions" position="absolute" top={0} right={1} bottom={0} flexDirection="row" gap={1} alignItems="center">
             <Button key="swamp-compact" variant="primary" label="Compact" onPress={() => openCompact($, e)} />
             <Button key="swamp-handoff" label={handing ? 'Handing off…' : 'Handoff'} onPress={() => openHandoffBar($)} />
-            <Button key="swamp-close" plain role="dismiss" label="✕" onPress={() => update($, swampHiddenAt, () => swampTokens)} />
+            <Button key="swamp-close" plain label="✕" onPress={() => update($, swampHiddenAt, () => swampTokens)} />
           </Box>
         </Box>
       )

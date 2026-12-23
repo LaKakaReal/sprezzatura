@@ -111,7 +111,11 @@ async function drawsNothing($: Engine, at: never) {
 }
 
 async function drawn(ui: { drawn: () => Promise<unknown> }): Promise<string> {
-  return JSON.stringify(await ui.drawn())
+  const text = JSON.stringify(await ui.drawn())
+  // Every band any test draws: the desktop app sets a band row aside, whole, while a card of its own shows (the answer
+  // buttons under a reply that ends in a question), if a Button in it has the dismiss role.
+  expect(text).not.toContain('"role":"dismiss"')
+  return text
 }
 
 /**
@@ -1815,6 +1819,7 @@ describe('handoff', () => {
     await clickable(bar, 'handoff-actions')
     expect(await drawn(bar)).toContain('Handoff')
     expect(await drawn(bar)).toContain('A few seconds')
+    expect(await drawn(bar)).toContain('"handoff-close"')
     await bar.select({ key: 'handoff-after', value: 'copy' })
     expect(await drawn(bar)).toContain('"value":"copy"')
     await mocked.advance(2500)

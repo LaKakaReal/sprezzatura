@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.73.1",
+    "date": "2026-12-23",
+    "note": "The menu above the chat bar no longer disappears",
+    "detail": [
+      "The handoff bar and the alert bars (swamped, running hot, judge down) stay on screen while Claude shows its answer buttons. Before, the whole menu could vanish until your next message."
+    ],
+    "public": true
+  },
+  {
     "version": "1.73.0",
     "date": "2026-12-22",
     "note": "Auto works on Opus 5.6 and Sonnet 5.6",
